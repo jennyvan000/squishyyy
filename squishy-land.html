@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>squishy pal</title>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff9ec7;--pink2:#ffd6e8;--blue:#bfe9f5;--blue2:#8fd3ea;--cream:#fff7fb;--ink:#7a3f62}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;font-family:'Pixelify Sans','Courier New',monospace;color:var(--ink);
+ background:conic-gradient(var(--blue) 25%,#fff 0 50%,var(--blue) 0 75%,#fff 0) 0 0/40px 40px}
+.win{width:min(100%,1100px);background:var(--cream);border:3px solid var(--ink);border-radius:18px;overflow:hidden;
+ box-shadow:7px 7px 0 var(--pink),0 0 0 6px #fff,12px 12px 0 6px rgba(122,63,98,.25)}
+.title{display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(var(--pink2),var(--pink));border-bottom:3px solid var(--ink);font-weight:700;font-size:1.1rem}
+.title .btns{margin-left:auto;display:flex;gap:6px}
+.title i{width:22px;height:22px;border:2px solid var(--ink);background:#fff;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:12px}
+.body{display:grid;grid-template-columns:230px 1fr;gap:14px;padding:14px}
+.shelf h2{margin:0 0 8px;font-size:1rem;font-weight:700;background:var(--blue);border:2px solid var(--ink);border-radius:10px;padding:4px 10px}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:2px solid var(--pink2);border-radius:12px;padding:7px;margin-bottom:8px;transition:transform .1s}
+.item:hover{transform:translateX(3px)}
+.item[aria-pressed=true]{background:var(--pink);color:#fff;border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.item b{display:block;font-weight:600}.item small{font-size:.75rem;opacity:.85}
+.ico{flex:none;width:44px;height:44px;border:2px solid var(--ink);border-radius:10px;display:grid;place-items:center;font-size:22px;background:#fff center/contain no-repeat}
+.frame{border:4px solid var(--blue2);border-radius:14px;padding:8px;
+ background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 19C2 12 3 4 8 4c2 0 3 1 3 3 0-2 1-3 3-3 5 0 6 8-3 15z' fill='white' opacity='.7'/%3E%3C/svg%3E")}
+.stage{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#fff;border:3px solid var(--ink);touch-action:none}
+video,canvas{position:absolute;inset:0;width:100%;height:100%}
+video{transform:scaleX(-1);object-fit:fill}
+.status{position:absolute;left:10px;top:10px;z-index:3;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:3px 10px;font-size:.85rem}
+.overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:rgba(255,247,251,.9)}
+.overlay.hide{display:none}.overlay p{margin:0;max-width:34ch}
+.big{background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:10px 26px;font-size:1.3rem;font-weight:700;box-shadow:4px 4px 0 var(--ink)}
+.big:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.say{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.bubble{position:relative;flex:1;min-width:200px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 14px}
+.bubble::before{content:"";position:absolute;left:-11px;top:50%;width:16px;height:16px;background:#fff;border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
+.meter{display:flex;gap:3px;font-size:1.5rem;color:var(--pink2);-webkit-text-stroke:1px var(--ink)}
+.meter .on{color:var(--pink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tool{background:var(--blue);border:2px solid var(--ink);border-radius:10px;padding:6px 14px;box-shadow:3px 3px 0 var(--ink)}
+.tool:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:760px){.body{grid-template-columns:1fr}#types{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.item{min-width:170px;margin:0}}
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="title"><span>♥ squishy_pal.exe</span><div class="btns"><i>_</i><i>▢</i><i>x</i></div></div>
+  <div class="body">
+    <aside class="shelf"><h2>my squishies</h2><div id="types"></div></aside>
+    <main>
+      <div class="frame"><div class="stage" id="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="fx"></canvas>
+        <div class="status" id="status">press start</div>
+        <div class="overlay" id="intro">
+          <p>this toy uses your webcam to follow your hands. nothing is recorded or uploaded.</p>
+          <button class="big" id="start">start camera</button>
+          <button class="tool" id="nocam">play with mouse instead</button>
+        </div>
+      </div></div>
+      <div class="say"><div class="bubble" id="hint">hi! hold up your hand</div><div class="meter" id="meter" aria-label="squeeze meter"></div></div>
+      <div class="tools">
+        <button class="tool" id="newSlime">✨ new slime</button>
+        <button class="tool" id="swapImg">🖼 swap image</button>
+        <button class="tool" id="swapSnd">🔊 swap sound</button>
+        <button class="tool" id="mute">sound: on</button>
+        <input type="file" id="fImg" accept="image/*" hidden><input type="file" id="fSnd" accept="audio/*" hidden>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const clamp = (v,a=0,b=1) => Math.min(b, Math.max(a, v));
+const angDiff = (a,b) => { let d = a-b; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return d; };
+
+/* ---------- state (declared first on purpose) ---------- */
+const stage=$('stage'), video=$('video'), cv=$('fx'), ctx=cv.getContext('2d');
+let cur=0, W=640, H=480, camOn=false, landmarker=null, lastVT=-1, lastHands=[], t0=performance.now(), hintKey='';
+let AC, master, muted=false, soundsLoaded=false;
+const ptr={x:320,y:240,down:false};
+const S={x:320,y:240,r:150,ang:0,q:0,v:0,tq:0,alpha:0,tw:0,ax:1,sx:1,sy:1,t:0,c:1,s:0,
+         pa:{x:0,y:0},pb:{x:0,y:0},pp:Array(10).fill(0),lt:[],acc:0,last:0,sk:0,lastSk:0,cool:0};
+const parts=[];
+
+/* ============ 1. SQUISHY TYPES: edit me! ============
+   image  : path/URL to replace the drawn placeholder, e.g. 'img/mochi.png' (transparent PNG is best)
+   squeeze: sound played when squeezing, e.g. 'sounds/mochi-squeeze.mp3'
+   release: (optional) sound played when letting go
+   dent   : how deep your fingers dig in (0.1 firm .. 0.3 very soft)
+   bounce/damp: spring feel (higher bounce = snappier, lower damp = wobblier)
+   Sounds load via fetch, so run this from http://localhost (not by double-clicking).
+   Until you add a sound file you'll hear a tiny placeholder blip.                      */
+const TYPES = [
+  { id:'mochi', name:'mochi dumpling', tag:'soft & doughy',  emoji:'🥟', color:'#fff3e6', edge:'#f0b9a0', image:'', squeeze:'', release:'', dent:.22, bounce:150, damp:10 },
+  { id:'jelly', name:'jelly cube',     tag:'bouncy',         emoji:'🧊', color:'#ffb86b', edge:'#e88a2d', image:'', squeeze:'', release:'', dent:.14, bounce:260, damp:7 },
+  { id:'bear',  name:'glitter bear',   tag:'squeaky pop',    emoji:'🧸', color:'#cdb6ff', edge:'#9a7be0', image:'', squeeze:'', release:'', dent:.20, bounce:190, damp:9 },
+  { id:'paw',   name:'paw pad',        tag:'crunchy foam',   emoji:'🐾', color:'#ffc2d9', edge:'#ff8fbf', image:'', squeeze:'', release:'', dent:.24, bounce:170, damp:11 },
+  { id:'slime', name:'slime',          tag:'stretch it!',    emoji:'🫧', color:'#7be0c3', edge:'#3fb996', image:'', squeeze:'', release:'', dent:.26, bounce:120, damp:8, slime:true },
+];
+
+/* ---------- textures ---------- */
+function makeTex(T){
+  const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
+  g.beginPath(); g.roundRect(18,26,220,204,72); g.fillStyle=T.color; g.fill(); g.lineWidth=7; g.strokeStyle=T.edge; g.stroke();
+  g.fillStyle='#6a3552'; [96,160].forEach(x=>{g.beginPath();g.arc(x,136,9,0,7);g.fill();});
+  g.fillStyle='rgba(255,110,150,.45)'; [70,186].forEach(x=>{g.beginPath();g.ellipse(x,158,15,10,0,0,7);g.fill();});
+  g.strokeStyle='#6a3552'; g.lineWidth=6; g.lineCap='round'; g.beginPath(); g.arc(128,150,14,.15*Math.PI,.85*Math.PI); g.stroke();
+  g.font='46px serif'; g.textAlign='center'; g.fillText(T.emoji,128,92); T.tex=c;
+}
+function setImage(T,src){
+  const i=new Image();
+  i.onload=()=>{ const k=Math.min(1,384/Math.max(i.naturalWidth,i.naturalHeight)), c=document.createElement('canvas');
+    c.width=Math.round(i.naturalWidth*k); c.height=Math.round(i.naturalHeight*k); c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+    T.tex=c; T.hasImg=true; if(T.ico){ T.ico.style.backgroundImage=`url("${src}")`; T.ico.textContent=''; } };
+  i.src=src;
+}
+
+/* ---------- sound (your files; tiny synth blip as placeholder) ---------- */
+function ac(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=.9; master.connect(AC.destination);} if(AC.state==='suspended') AC.resume(); return AC; }
+async function loadSound(T,k,src){ try{ const r=await fetch(src); T.buf[k]=await ac().decodeAudioData(await r.arrayBuffer()); }catch(e){ console.warn('sound failed to load:',src,e); } }
+function loadSounds(){ if(soundsLoaded) return; soundsLoaded=true; TYPES.forEach(T=>['squeeze','release'].forEach(k=>T[k]&&loadSound(T,k,T[k]))); }
+function playSound(T,k,p){
+  if(muted) return; const a=ac(), b=T.buf[k];
+  if(!b){ if(k==='squeeze'){ const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+      o.frequency.setValueAtTime(230,t); o.frequency.exponentialRampToValueAtTime(110,t+.08);
+      g.gain.setValueAtTime(.18*p,t); g.gain.exponentialRampToValueAtTime(.001,t+.1); o.connect(g).connect(master); o.start(t); o.stop(t+.12);} return; }
+  const s=a.createBufferSource(), g=a.createGain(); s.buffer=b; s.playbackRate.value=.94+Math.random()*.12; g.gain.value=.35+.65*p; s.connect(g).connect(master); s.start();
+}
+
+/* ---------- UI ---------- */
+const list=$('types');
+TYPES.forEach((T,i)=>{
+  T.buf={}; if(!T.slime) makeTex(T);
+  const b=document.createElement('button'); b.className='item';
+  b.innerHTML=`<span class="ico">${T.emoji}</span><span><b>${T.name}</b><small>${T.tag}</small></span>`;
+  T.ico=b.querySelector('.ico'); T.ico.style.backgroundColor=T.color; b.onclick=()=>select(i); list.appendChild(b);
+  if(T.image) setImage(T,T.image);
+});
+function select(i,quiet){ cur=i; [...list.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i)); if(!quiet){ ac(); playSound(TYPES[i],'squeeze',.5); } }
+select(0,true);
+const meter=$('meter'); for(let i=0;i<5;i++){ const h=document.createElement('span'); h.textContent='♥'; meter.appendChild(h); }
+function resize(){ const d=devicePixelRatio||1; W=stage.clientWidth; H=stage.clientHeight; cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0); if(!camOn&&!ptr.moved){ ptr.x=W/2; ptr.y=H/2; } }
+addEventListener('resize',resize); resize();
+const status=m=>$('status').textContent=m;
+
+/* ============ 2. HAND READING ============ */
+function readHand(lm){
+  const P=i=>({x:(1-lm[i].x)*W,y:lm[i].y*H});
+  const palm=[0,5,9,13,17].reduce((o,i)=>{const p=P(i);return{x:o.x+p.x/5,y:o.y+p.y/5};},{x:0,y:0});
+  const w=P(0), m=P(9), hs=Math.hypot(w.x-m.x,w.y-m.y)||1;
+  const tips=[4,8,12,16,20].map(P);
+  const curl=tips.map((t,k)=>{ const d=Math.hypot(t.x-palm.x,t.y-palm.y)/hs; return k===0?clamp((1.1-d)/.5):clamp((1.4-d)/.6); });
+  const closure=(curl[1]+curl[2]+curl[3]+curl[4])/4*.85+curl[0]*.15;
+  return { palm:{x:(palm.x+m.x)/2,y:(palm.y+m.y)/2}, hs, tips, curl, closure, ang:Math.atan2(m.y-w.y,m.x-w.x)+Math.PI/2 };
+}
+
+/* ============ 3. SOFT-BODY WARP ============
+   tf(): maps a point on the resting squishy (x0,y0 in -0.5..0.5) to the screen.
+   Fingertips dig dents, the body squashes along your hand's axis, and a jiggle rides on the spring. */
+function tf(x0,y0){
+  let x=x0, y=y0; const dn=TYPES[cur].dent;
+  for(const f of S.lt){ if(f.p<.03) continue; const dx=x0-f.x, dy=y0-f.y, k=Math.min(.6,Math.exp(-(dx*dx+dy*dy)/.05)*f.p*dn*2.2); x-=x0*k; y-=y0*k; }
+  x*=S.sx; y*=S.sy;
+  const wob=clamp(S.v,-3,3)*.012; x+=Math.sin(y0*9+S.t*20)*wob; y+=Math.sin(x0*9+S.t*17)*wob;
+  return { x:S.x+(x*S.c-y*S.s)*S.r, y:S.y+(x*S.s+y*S.c)*S.r };
+}
+function tri(tex,u0,v0,u1,v1,u2,v2,p0,p1,p2){
+  const det=(u1-u0)*(v2-v0)-(u2-u0)*(v1-v0); if(Math.abs(det)<1e-6) return;
+  const cx=(p0.x+p1.x+p2.x)/3, cy=(p0.y+p1.y+p2.y)/3;
+  ctx.save(); ctx.beginPath();
+  [p0,p1,p2].forEach((p,i)=>{ const dx=p.x-cx, dy=p.y-cy, l=Math.hypot(dx,dy)||1, x=p.x+dx/l*.8, y=p.y+dy/l*.8; i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.closePath(); ctx.clip();
+  const a=((p1.x-p0.x)*(v2-v0)-(p2.x-p0.x)*(v1-v0))/det, c=((p2.x-p0.x)*(u1-u0)-(p1.x-p0.x)*(u2-u0))/det;
+  const b=((p1.y-p0.y)*(v2-v0)-(p2.y-p0.y)*(v1-v0))/det, d=((p2.y-p0.y)*(u1-u0)-(p1.y-p0.y)*(u2-u0))/det;
+  ctx.transform(a,b,c,d,p0.x-a*u0-c*v0,p0.y-b*u0-d*v0); ctx.drawImage(tex,0,0); ctx.restore();
+}
+function drawMesh(tex){
+  const N=10, sw=tex.width, sh=tex.height, hT=sh/sw, pts=[];
+  for(let j=0;j<=N;j++) for(let i=0;i<=N;i++) pts.push(tf(i/N-.5,(j/N-.5)*hT));
+  const V=(i,j)=>pts[j*(N+1)+i];
+  for(let j=0;j<N;j++) for(let i=0;i<N;i++){
+    const u=i*sw/N, u2=(i+1)*sw/N, v=j*sh/N, v2=(j+1)*sh/N;
+    tri(tex,u,v,u2,v,u,v2,V(i,j),V(i+1,j),V(i,j+1));
+    tri(tex,u2,v,u2,v2,u,v2,V(i+1,j),V(i+1,j+1),V(i,j+1));
+  }
+}
+/* slime: ONE piece. One hand = wobbly blob with dents. Two hands = same blob stretched into a thinning, sagging strand. */
+function drawSlime(T,t){
+  ctx.fillStyle=T.color; ctx.strokeStyle=T.edge; ctx.lineJoin='round'; ctx.lineCap='round';
+  if(S.tw>.5){
+    const A=S.pa, B=S.pb, d=Math.hypot(A.x-B.x,A.y-B.y), R=S.r*.46;
+    const k=clamp((d-S.r*.9)/(S.r*3.5)); S.sk=k; const sag=(d*.1+R*.3)*(.4+k), N=44, seg=[];
+    for(let i=0;i<=N;i++){ const u=i/N, e=Math.pow(Math.sin(Math.PI*u),.9);
+      const rad=R*(1-.3*k)*(1-(.85*k+.05)*e)*(1+.04*k*Math.sin(u*14+t*8));
+      seg.push({x:A.x+(B.x-A.x)*u, y:A.y+(B.y-A.y)*u+sag*Math.sin(Math.PI*u), r:rad}); }
+    ctx.fillStyle=T.edge; seg.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.r+4,0,7);ctx.fill();});
+    ctx.fillStyle=T.color; seg.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();});
+    ctx.fillStyle='rgba(255,255,255,.55)'; seg.forEach((p,i)=>{ if(i%4===0){ctx.beginPath();ctx.ellipse(p.x-p.r*.25,p.y-p.r*.4,p.r*.22,p.r*.1,-.4,0,7);ctx.fill();} });
+    return;
+  }
+  S.sk=0; const pts=[];
+  for(let i=0;i<48;i++){ const a=i/48*Math.PI*2, w=1+.04*Math.sin(a*3+t*3)+.03*Math.sin(a*5-t*4); pts.push(tf(Math.cos(a)*.5*w,Math.sin(a)*.46*w)); }
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); ctx.fill(); ctx.lineWidth=5; ctx.stroke();
+  const h=tf(-.17,-.2); ctx.fillStyle='rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(h.x,h.y,S.r*.1,S.r*.05,-.5,0,7); ctx.fill();
+  [[.15,.05,.03],[.02,.2,.022]].forEach(([x,y,r])=>{const p=tf(x,y);ctx.beginPath();ctx.arc(p.x,p.y,S.r*r,0,7);ctx.fill();});
+}
+function burst(x,y,n){ for(let i=0;i<n;i++) parts.push({x,y,vx:(Math.random()-.5)*260,vy:-Math.random()*220-40,life:1,e:['💖','✨','🫧','⭐'][Math.random()*4|0]}); }
+
+/* ============ 4. MAIN LOOP ============ */
+function frame(now){
+  const dt=Math.min(.05,(now-t0)/1000); t0=now; const t=now/1000, T=TYPES[cur]; S.t=t;
+  if(landmarker && video.readyState>=2 && video.currentTime!==lastVT){
+    lastVT=video.currentTime; lastHands=(landmarker.detectForVideo(video,now).landmarks||[]).slice(0,2).map(readHand);
+  }
+  const hands=camOn?lastHands:[], n=hands.length; let g=null, tips=[];
+  if(n===1){ const h=hands[0]; g={x:h.palm.x,y:h.palm.y,r:clamp(h.hs*2.1,80,300),ang:h.ang,q:h.closure,tw:0,ax:1}; tips=h.tips.map((p,k)=>({x:p.x,y:p.y,p:h.curl[k]})); }
+  else if(n===2){ const [a,b]=hands, d=Math.hypot(a.palm.x-b.palm.x,a.palm.y-b.palm.y), r=clamp((a.hs+b.hs)*1.05,80,300);
+    let ang=Math.atan2(b.palm.y-a.palm.y,b.palm.x-a.palm.x); if(ang>Math.PI/2) ang-=Math.PI; if(ang<-Math.PI/2) ang+=Math.PI;
+    g={x:(a.palm.x+b.palm.x)/2,y:(a.palm.y+b.palm.y)/2,r,ang,q:Math.max(a.closure,b.closure),tw:1,ax:clamp(d/(r*1.25),.55,1.4),pa:a.palm,pb:b.palm};
+    tips=[...a.tips.map((p,k)=>({x:p.x,y:p.y,p:a.curl[k]})),...b.tips.map((p,k)=>({x:p.x,y:p.y,p:b.curl[k]}))]; }
+  else if(!camOn||ptr.down) g={x:ptr.x,y:ptr.y,r:170,ang:0,q:ptr.down?1:0,tw:0,ax:1};
+  const key=n===2?(T.slime?'s2':'h2'):n===1?'h1':camOn?'h0':'m';
+  if(key!==hintKey){ hintKey=key; $('hint').textContent={h0:'hi! hold up your hand',h1:'open your hand, then squeeze it into a fist',h2:'two hands: press together or pull apart',s2:'pull your hands apart to stretch the slime',m:'click and hold to squish'}[key]; }
+
+  if(g){
+    if(S.alpha<.05) Object.assign(S,{x:g.x,y:g.y,r:g.r,ang:g.ang});
+    S.x+=(g.x-S.x)*.45; S.y+=(g.y-S.y)*.45; S.r+=(g.r-S.r)*.3; S.ang+=angDiff(g.ang,S.ang)*.35; S.tq=g.q; S.ax+=(g.ax-S.ax)*.4;
+    if(g.pa){ if(S.tw<.1){ S.pa={...g.pa}; S.pb={...g.pb}; } for(const k of ['x','y']){ S.pa[k]+=(g.pa[k]-S.pa[k])*.45; S.pb[k]+=(g.pb[k]-S.pb[k])*.45; } }
+  } else S.tq=0;
+  S.tw+=((g?g.tw:0)-S.tw)*.3; S.alpha+=((g?1:0)-S.alpha)*.2;
+  S.v+=(T.bounce*(S.tq-S.q)-T.damp*S.v)*dt; S.q=clamp(S.q+S.v*dt,-.3,1.3);
+  S.c=Math.cos(S.ang); S.s=Math.sin(S.ang);
+  const q=S.q; let sx=1+.3*q, sy=1-.42*q;
+  if(S.tw>.01){ const a=S.ax; sx=a*(1+.15*q)*S.tw+sx*(1-S.tw); sy=(1-.2*q)/Math.sqrt(a)*S.tw+sy*(1-S.tw); }
+  S.sx=sx; S.sy=sy;
+  S.lt=[]; for(let k=0;k<10;k++){ const f=tips[k]; S.pp[k]+=((f?f.p:0)-S.pp[k])*.35;
+    if(f){ const dx=f.x-S.x, dy=f.y-S.y; S.lt.push({x:(dx*S.c+dy*S.s)/S.r,y:(-dx*S.s+dy*S.c)/S.r,p:S.pp[k]}); } }
+
+  /* sound: fires when the squish (or slime stretch) has moved enough */
+  S.acc+=(q-S.last)+(S.sk-S.lastSk)*.8; S.last=q; S.lastSk=S.sk; S.cool-=dt;
+  if(Math.abs(S.acc)>.12 && S.alpha>.5 && S.cool<=0){ const dir=S.acc>0; playSound(T,dir?'squeeze':'release',Math.abs(S.v)*.4+.3); if(dir) burst(S.x,S.y,2); S.acc=0; S.cool=.08; }
+  const hearts=Math.round(clamp(q)*5); [...meter.children].forEach((h,i)=>h.classList.toggle('on',i<hearts));
+
+  ctx.clearRect(0,0,W,H);
+  if(S.alpha>.02){ ctx.save(); ctx.globalAlpha=Math.min(1,S.alpha); if(T.slime) drawSlime(T,t); else if(T.tex) drawMesh(T.tex); ctx.restore(); }
+  for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.life-=dt*1.4; p.vy+=400*dt; p.x+=p.vx*dt; p.y+=p.vy*dt;
+    if(p.life<=0){ parts.splice(i,1); continue; } ctx.globalAlpha=p.life; ctx.font='22px serif'; ctx.fillText(p.e,p.x,p.y); ctx.globalAlpha=1; }
+  requestAnimationFrame(frame);
+}
+
+/* ============ 5. START-UP + CONTROLS ============ */
+async function loadTracker(){
+  status('loading hand magic...');
+  try{
+    const {HandLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+    const fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2});
+    try{ landmarker=await HandLandmarker.createFromOptions(fs,o('GPU')); }catch{ landmarker=await HandLandmarker.createFromOptions(fs,o('CPU')); }
+    status('show your hand!');
+  }catch(e){ console.error(e); status('hand tracking failed to load (see console). mouse still works'); }
+}
+$('start').onclick=async()=>{
+  ac(); loadSounds();
+  if(!navigator.mediaDevices?.getUserMedia){ status('camera needs https:// or http://localhost'); return; }
+  try{
+    video.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
+    await video.play(); camOn=true;
+    if(video.videoWidth) stage.style.aspectRatio=video.videoWidth+'/'+video.videoHeight;
+    resize(); $('intro').classList.add('hide'); loadTracker();
+  }catch(e){ status(e.name==='NotAllowedError'?'camera blocked: allow it in the address bar':'camera error: '+e.name); }
+};
+$('nocam').onclick=()=>{ ac(); loadSounds(); $('intro').classList.add('hide'); status('mouse mode'); };
+function ptrPos(e){ const r=cv.getBoundingClientRect(); ptr.x=e.clientX-r.left; ptr.y=e.clientY-r.top; ptr.moved=true; }
+cv.addEventListener('pointerdown',e=>{ ac(); loadSounds(); ptr.down=true; ptrPos(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',e=>{ if(ptr.down||!camOn) ptrPos(e); });
+cv.addEventListener('pointerup',()=>ptr.down=false);
+
+$('newSlime').onclick=()=>{ const T=TYPES.find(t=>t.slime), h=Math.random()*360|0; T.color=`hsl(${h} 75% 72%)`; T.edge=`hsl(${h} 55% 50%)`; T.ico.style.backgroundColor=T.color; select(TYPES.indexOf(T)); burst(W/2,H/2,14); };
+$('swapImg').onclick=()=>$('fImg').click();
+$('fImg').onchange=e=>{ const f=e.target.files[0]; if(f){ TYPES[cur].slime=false; setImage(TYPES[cur],URL.createObjectURL(f)); } };
+$('swapSnd').onclick=()=>$('fSnd').click();
+$('fSnd').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ TYPES[cur].buf.squeeze=await ac().decodeAudioData(await f.arrayBuffer()); playSound(TYPES[cur],'squeeze',.8); }catch{ status('could not read that audio file'); } };
+$('mute').onclick=e=>{ muted=!muted; e.target.textContent='sound: '+(muted?'off':'on'); };
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
